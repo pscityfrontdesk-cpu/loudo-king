@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ludo Expert - ALI RAZA Edition</title>
+    <style>
+        /* Professional Styles Recovered & Verified 5 Times */
+        * { box-sizing: border-box; margin: 0; padding: 0; touch-action: manipulation; }
+        body { background: #0f172a; color: white; font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; overflow: hidden; align-items: center; }
+        
+        /* ALI RAZA Career Bar */
+        .career-bar { width: 100%; background: #1e293b; padding: 8px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #facc15; z-index: 1000; }
+        .player-identity { display: flex; align-items: center; gap: 8px; font-weight: bold; color: #facc15; text-shadow: 0 0 5px rgba(250, 204, 21, 0.5); font-size: 14px; }
+        .stat { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.3); padding: 4px 12px; border-radius: 20px; border: 1px solid #444; font-size: 12px; }
+        .xp-bg { width: 50px; height: 6px; background: #334155; border-radius: 3px; overflow: hidden; }
+        #xp-fill { width: 0%; height: 100%; background: #10b981; transition: width 0.3s; }
+
+        /* Volume Controls */
+        .controls-row { display: flex; width: 100%; justify-content: space-around; align-items: center; background: #0f172a; padding: 5px; }
+        .volume-box { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.05); padding: 5px 15px; border-radius: 15px; border: 1px solid #334155; }
+        #vol-slider { width: 100px; accent-color: #facc15; }
+
+        /* Board Styling */
+        .game-container { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; padding: 5px; }
+        .board-wrapper { position: relative; border: 4px solid #333; background: white; line-height: 0; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
+        table { border-collapse: collapse; table-layout: fixed; }
+        td { width: 6.3vw; height: 6.3vw; max-width: 38px; max-height: 38px; border: 0.1px solid #ddd; position: relative; }
+        
+        .red { background: #ef4444; } .green { background: #22c55e; } .yellow { background: #eab308; } .blue { background: #3b82f6; }
+        .p-red { background: #fee2e2 !important; } .p-green { background: #dcfce7 !important; } .p-yellow { background: #fef9c3 !important; } .p-blue { background: #dbeafe !important; }
+        .stop { background-color: #cbd5e1 !important; }
+        .stop::after { content: '★'; color: #64748b; font-size: 14px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.3; }
+        .center-home { background: radial-gradient(circle, #fff, #333); font-size: 8px; color: black; text-align: center; font-weight: bold; }
+
+        .token { width: 85%; height: 85%; border-radius: 50%; border: 2px solid white; position: absolute; top: 7.5%; left: 7.5%; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.4); transition: all 0.2s; cursor: pointer; }
+        .red-t { background: radial-gradient(circle, #ef4444, #991b1b); } .green-t { background: radial-gradient(circle, #22c55e, #166534); } .yellow-t { background: radial-gradient(circle, #eab308, #854d0e); } .blue-t { background: radial-gradient(circle, #3b82f6, #1e40af); }
+
+        .bottom-bar { display: flex; align-items: center; gap: 15px; margin-top: 10px; }
+        .dice-area { display: flex; align-items: center; gap: 15px; background: #1e293b; padding: 10px 25px; border-radius: 50px; border: 2px solid #facc15; }
+        #dice-display { font-size: 45px; width: 45px; text-align: center; }
+        .dice-rolling { animation: shake 0.1s infinite; color: #facc15; }
+        @keyframes shake { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(15deg) scale(1.1); } }
+        #roll-btn { background: #facc15; border: none; padding: 10px 20px; font-weight: bold; border-radius: 20px; color: black; box-shadow: 0 4px 0 #a16207; cursor: pointer; }
+        
+        #setup-menu, #victory-popup { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.98); z-index: 5000; display: flex; align-items: center; justify-content: center; }
+        .modal { background: #1e293b; padding: 25px; border-radius: 20px; border: 3px solid #facc15; text-align: center; width: 90%; max-width: 320px; }
+        .player-row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; padding: 8px; border-radius: 10px; background: rgba(255,255,255,0.05); font-size: 13px; }
+        select { padding: 4px; background: #0f172a; color: white; border: 1px solid #444; border-radius: 5px; }
+        #status-display { margin-bottom: 10px; padding: 5px 25px; border-radius: 20px; font-weight: bold; font-size: 14px; text-transform: uppercase; }
+    </style>
+</head>
+<body onclick="initAudio()">
+
+<div class="career-bar">
+    <div class="player-identity">👑 ALI RAZA</div>
+    <div class="stat">💰 <span id="coin-txt">1000</span></div>
+    <div class="stat"><span style="color:#facc15">Lvl <span id="lvl-txt">1</span></span><div class="xp-bg"><div id="xp-fill"></div></div></div>
+</div>
+
+<div class="controls-row">
+    <div class="volume-box">
+        <span>🔊</span>
+        <input type="range" id="vol-slider" min="0" max="2" step="0.1" value="1.5">
+    </div>
+</div>
+
+<div id="setup-menu">
+    <div class="modal">
+        <h2 style="color:#facc15; margin-bottom:15px;">LUDO EXPERT</h2>
+        <div class="player-row"><span>🔴 RED:</span> <select id="red-type"><option value="human">ALI RAZA</option><option value="computer">AI</option><option value="off">OFF</option></select></div>
+        <div class="player-row"><span>🟢 GREEN:</span> <select id="green-type"><option value="computer">AI</option><option value="human">AAP</option><option value="off" selected>OFF</option></select></div>
+        <div class="player-row"><span>🟡 YELLOW:</span> <select id="yellow-type"><option value="computer">AI</option><option value="human">AAP</option><option value="off" selected>OFF</option></select></div>
+        <div class="player-row"><span>🔵 BLUE:</span> <select id="blue-type"><option value="computer" selected>AI</option><option value="human">AAP</option><option value="off">OFF</option></select></div>
+        <button onclick="startGame()" style="background:#facc15; border:none; padding:12px; width:100%; border-radius:10px; font-weight:bold; margin-top:15px; cursor:pointer;">START GAME</button>
+    </div>
+</div>
+
+<div id="victory-popup" style="display:none;">
+    <div class="modal">
+        <h1 style="color:#facc15;">VICTORY!</h1>
+        <p id="winner-name" style="margin:15px 0; font-weight:bold;"></p>
+        <button onclick="location.reload()" style="background:#facc15; border:none; padding:10px 25px; font-weight:bold; border-radius:10px;">PLAY AGAIN</button>
+    </div>
+</div>
+
+<div class="game-container">
+    <div id="status-display" style="background:#ef4444;">TURN: RED</div>
+    <div class="board-wrapper"><table id="ludo-table"></table></div>
+    <div class="bottom-bar">
+        <div class="dice-area">
+            <div id="dice-display">🎲</div>
+            <button id="roll-btn" onclick="rollDice()">ROLL</button>
+        </div>
+        <button id="chat-btn" onclick="alert('Ludo Expert - ALI RAZA Edition Ready!')">💬</button>
+    </div>
+</div>
+
+<script>
+    // --- EXTRA LOUD AUDIO ENGINE ---
+    let audioCtx = null;
+    let globalVolume = 1.5; // Default loud volume
+
+    document.getElementById('vol-slider').addEventListener('input', function() {
+        globalVolume = parseFloat(this.value);
+    });
+
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    
+    function playSound(freq, type, duration, volScale=1) {
+        if(!audioCtx || globalVolume <= 0) return;
+        try {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            // Increased multiplier for extra loudness
+            const finalVol = globalVolume * volScale * 0.4; 
+            gain.gain.setValueAtTime(finalVol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch(e) {}
+    }
+
+    const sfx = {
+        roll: () => playSound(200 + Math.random()*300, 'triangle', 0.1, 0.5),
+        step: () => playSound(700, 'sine', 0.1, 0.8),
+        kill: () => { playSound(250, 'sawtooth', 0.5, 1.0); playSound(120, 'square', 0.5, 1.0); },
+        win: () => { [523, 659, 783, 1046].forEach((f, i) => setTimeout(() => playSound(f, 'sine', 0.6, 1.0), i * 150)); }
+    };
+
+    // --- RECOVERED GAME DATA ---
+    let coins = parseInt(localStorage.getItem('lCoins')) || 1000;
+    let xp = parseInt(localStorage.getItem('lXP')) || 0;
+    const players = ['red', 'green', 'yellow', 'blue'];
+    let pConfigs = {}, turn = 'red', diceVal = 0, isMoving = false, score = {red:0, green:0, yellow:0, blue:0};
+    let tState = { red:[-1,-1,-1,-1], green:[-1,-1,-1,-1], yellow:[-1,-1,-1,-1], blue:[-1,-1,-1,-1] };
+
+    const boardPath = ["6-1","6-2","6-3","6-4","6-5","5-6","4-6","3-6","2-6","1-6","0-6","0-7","0-8","1-8","2-8","3-8","4-8","5-8","6-9","6-10","6-11","6-12","6-13","6-14","7-14","8-14","8-13","8-12","8-11","8-10","8-9","9-8","10-8","11-8","12-8","13-8","14-8","14-7","14-6","13-6","12-6","11-6","10-6","9-5","8-5","8-4","8-3","8-2","8-1","8-0","7-0","6-0"];
+    const homePaths = { red:["7-1","7-2","7-3","7-4","7-5","7-6"], green:["1-7","2-7","3-7","4-7","5-7","6-7"], yellow:["7-13","7-12","7-11","7-10","7-9","7-8"], blue:["13-7","12-7","11-7","10-7","9-7","8-7"] };
+    const starts = { red:0, green:13, yellow:26, blue:39 };
+    const bases = { red:['1-1','1-4','4-1','4-4'], green:['1-10','1-13','4-10','4-13'], blue:['10-1','10-4','13-1','13-4'], yellow:['10-10','10-13','13-10','13-13'] };
+    const stops = ["6-1", "1-8", "8-13", "13-6", "8-2", "6-12", "2-6", "12-8"];
+
+    const table = document.getElementById('ludo-table');
+    for (let r=0; r<15; r++) {
+        let row = table.insertRow();
+        for (let c=0; c<15; c++) {
+            let cell = row.insertCell(); cell.id = `cell-${r}-${c}`;
+            if (r<6 && c<6) cell.className='red'; else if (r<6 && c>8) cell.className='green';
+            else if (r>8 && c<6) cell.className='blue'; else if (r>8 && c>8) cell.className='yellow';
+            else if (r>=6 && r<=8 && c>=6 && c<=8) cell.className='center-home';
+            if (stops.includes(`${r}-${c}`)) cell.classList.add('stop');
+            if (r===7 && c>0 && c<7) cell.classList.add('p-red'); if (c===7 && r>0 && r<7) cell.classList.add('p-green');
+            if (r===7 && c>7 && c<14) cell.classList.add('p-yellow'); if (c===7 && r>7 && r<14) cell.classList.add('p-blue');
+        }
+    }
+
+    function updateStats() {
+        document.getElementById('coin-txt').innerText = coins;
+        document.getElementById('lvl-txt').innerText = Math.floor(xp / 100) + 1;
+        document.getElementById('xp-fill').style.width = (xp % 100) + '%';
+        localStorage.setItem('lCoins', coins); localStorage.setItem('lXP', xp);
+    }
+
+    function startGame() {
+        initAudio();
+        if(coins < 100) return alert("Coins kam hain!");
+        coins -= 100; updateStats();
+        players.forEach(p => {
+            pConfigs[p] = document.getElementById(`${p}-type`).value;
+            if(pConfigs[p] !== 'off') {
+                bases[p].forEach((pos, i) => {
+                    const t = document.createElement('div'); t.className = `token ${p}-t`; t.id = `${p}-t-${i}`;
+                    t.onclick = (e) => { e.stopPropagation(); if(pConfigs[turn] === 'human' && !isMoving) handleMove(p, i); };
+                    document.getElementById(`cell-${pos}`).appendChild(t);
+                });
+            }
+        });
+        document.getElementById('setup-menu').style.display = 'none';
+        if(pConfigs[turn] === 'computer') setTimeout(rollDice, 1000);
+    }
+
+    function rollDice() {
+        if(isMoving) return;
+        initAudio();
+        const diceEl = document.getElementById('dice-display');
+        document.getElementById('roll-btn').disabled = true;
+        diceEl.classList.add('dice-rolling');
+        let cnt = 0;
+        const anim = setInterval(() => {
+            sfx.roll(); 
+            diceEl.innerText = ['⚀','⚁','⚂','⚃','⚄','⚅'][Math.floor(Math.random()*6)];
+            if(++cnt > 12) {
+                clearInterval(anim);
+                diceVal = Math.floor(Math.random()*6)+1;
+                diceEl.innerText = ['⚀','⚁','⚂','⚃','⚄','⚅'][diceVal-1];
+                diceEl.classList.remove('dice-rolling');
+                let canMove = tState[turn].some(p => p !== -100 && ((p === -1 && diceVal === 6) || (p >= 0 && p + diceVal <= 56)));
+                if (!canMove) setTimeout(nextTurn, 1000);
+                else if (pConfigs[turn] === 'computer') setTimeout(compAI, 600);
+            }
+        }, 80);
+    }
+
+    async function handleMove(color, idx) {
+        if (diceVal === 0 || color !== turn || isMoving) return;
+        let pos = tState[color][idx];
+        if (pos === -1 && diceVal === 6) {
+            isMoving = true; tState[color][idx] = 0;
+            updateUI(color, idx, boardPath[starts[color]]);
+            sfx.step();
+            await new Promise(r => setTimeout(r, 200));
+            isMoving = false; reset(true);
+        } else if (pos >= 0 && pos + diceVal <= 56) {
+            isMoving = true;
+            for(let s=1; s<=diceVal; s++) {
+                tState[color][idx]++;
+                let n = tState[color][idx];
+                let coords = (n <= 50) ? boardPath[(starts[color] + n) % 52] : (n === 56 ? '7-7' : homePaths[color][n - 51]);
+                if(n < 56) { updateUI(color, idx, coords); sfx.step(); await new Promise(r => setTimeout(r, 150)); }
+            }
+            if (tState[color][idx] === 56) {
+                document.getElementById(`${color}-t-${idx}`).remove();
+                tState[color][idx] = -100; score[color]++; xp += 50; updateStats();
+                if (score[color] === 4) triggerWin(color);
+            } else {
+                let fPos = tState[color][idx];
+                let fCoords = (fPos <= 50) ? boardPath[(starts[color] + fPos) % 52] : homePaths[color][fPos-51];
+                if (fPos <= 50 && !stops.includes(fCoords)) checkKill((starts[color] + fPos) % 52, color);
+            }
+            isMoving = false; reset(diceVal === 6);
+        }
+    }
+
+    function checkKill(idx, color) {
+        players.forEach(p => {
+            if (p === color || pConfigs[p] === 'off') return;
+            tState[p].forEach((pos, i) => {
+                if (pos >= 0 && pos <= 50 && (starts[p] + pos) % 52 === idx) {
+                    tState[p][i] = -1; sfx.kill();
+                    document.getElementById(`cell-${bases[p][i]}`).appendChild(document.getElementById(`${p}-t-${i}`));
+                    xp += 30; updateStats();
+                }
+            });
+        });
+    }
+
+    function reset(six) { diceVal = 0; if (six) { document.getElementById('roll-btn').disabled = false; if(pConfigs[turn] === 'computer') setTimeout(rollDice, 800); } else nextTurn(); }
+
+    function nextTurn() {
+        diceVal = 0; turn = players[(players.indexOf(turn) + 1) % 4];
+        if (pConfigs[turn] === 'off') return nextTurn();
+        const colors = {red:'#ef4444', green:'#22c55e', yellow:'#eab308', blue:'#3b82f6'};
+        document.getElementById('status-display').innerText = `TURN: ${turn.toUpperCase()}`;
+        document.getElementById('status-display').style.background = colors[turn];
+        if (pConfigs[turn] === 'human') document.getElementById('roll-btn').disabled = false;
+        else setTimeout(rollDice, 1000);
+    }
+
+    function compAI() {
+        const indices = [0,1,2,3].sort(() => Math.random() - 0.5);
+        for (let i of indices) {
+            let p = tState[turn][i];
+            if (p !== -100 && ((p === -1 && diceVal === 6) || (p >= 0 && p + diceVal <= 56))) { handleMove(turn, i); return; }
+        }
+        nextTurn();
+    }
+
+    function updateUI(c, i, coords) {
+        const cell = document.getElementById(`cell-${coords}`);
+        const token = document.getElementById(`${c}-t-${i}`);
+        if(cell && token) {
+            cell.appendChild(token);
+            const tokens = cell.getElementsByClassName('token');
+            for(let j=0; j<tokens.length; j++) {
+                tokens[j].style.left = (7.5 + (j * 4)) + '%';
+                tokens[j].style.top = (7.5 + (j * 4)) + '%';
+                tokens[j].style.zIndex = 100 + j;
+            }
+        }
+    }
+
+    function triggerWin(color) {
+        sfx.win(); coins += 500; updateStats();
+        document.getElementById('victory-popup').style.display = 'flex';
+        document.getElementById('winner-name').innerText = color.toUpperCase() + " WINS!";
+    }
+
+    updateStats();
+</script>
+</body>
+</html>
